@@ -7,8 +7,9 @@ import { formatINR } from './engine/money.js';
 import { FEST_CONFIG, trapDataset, todayIST } from './data/fest.js';
 import { loadState, saveState, clearState, tamperWithStorage, nextClaimId, nowIST } from './state/store.js';
 
-import Header from './components/Header.jsx';
-import Totals from './components/Totals.jsx';
+import Intro from './components/Intro.jsx';
+import TopNav from './components/TopNav.jsx';
+import Hero from './components/Hero.jsx';
 import Radar from './components/Radar.jsx';
 import CategoryBudgets from './components/CategoryBudgets.jsx';
 import AlertFeed from './components/AlertFeed.jsx';
@@ -43,6 +44,7 @@ export default function App() {
   const [selected, setSelected] = useState(null);
   const [toast, setToast] = useState(null);
   const [freshIds, setFreshIds] = useState([]);
+  const [introDone, setIntroDone] = useState(false);
   const fileInput = useRef(null);
 
   const result = useMemo(() => auditClaims(claims, config, decisions), [claims, decisions]);
@@ -203,57 +205,77 @@ export default function App() {
   const vaultCount = result.rows.filter((r) => r.status === 'disputed' || r.status === 'rejected').length;
   const empty = claims.length === 0;
 
+  const navigate = (id) => {
+    if (['claims', 'vault', 'trail', 'rules'].includes(id)) {
+      setTab(id);
+      document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const heroActions = (
+    <>
+      <button className="btn dark" onClick={loadTrap}>Load sample log</button>
+      <button className="btn" onClick={() => fileInput.current.click()}>Import CSV</button>
+      <input ref={fileInput} type="file" accept=".csv,text/csv" hidden onChange={(e) => { if (e.target.files[0]) importCsv(e.target.files[0]); e.target.value = ''; }} />
+      <button className="btn" disabled={empty} onClick={() => download(`audit-report-${config.today}.csv`, auditReportCsv(result))}>Export report</button>
+    </>
+  );
+
   return (
-    <div className="app">
-      <Header sealHead={seal?.head} tamper={tamper} />
-      {tamper && <TamperBanner tamper={tamper} onReseal={reseal} onUndo={tamper.demo ? undoTamper : null} />}
+    <>
+      {!introDone && <Intro onDone={() => setIntroDone(true)} />}
+      <div className={`app ${introDone ? 'ready' : ''}`}>
+        <TopNav sealHead={seal?.head} tamper={tamper} vaultCount={vaultCount} onNavigate={navigate} />
+        {tamper && <TamperBanner tamper={tamper} onReseal={reseal} onUndo={tamper.demo ? undoTamper : null} />}
 
-      <div className="toolbar">
-        <button className="btn primary" onClick={loadTrap}>Load sample log</button>
-        <button className="btn" onClick={() => fileInput.current.click()}>Import CSV</button>
-        <input ref={fileInput} type="file" accept=".csv,text/csv" hidden onChange={(e) => { if (e.target.files[0]) importCsv(e.target.files[0]); e.target.value = ''; }} />
-        <a className="btn" href="samples/claims-template.csv" download>CSV template</a>
-        <button className="btn" disabled={empty} onClick={() => download(`audit-report-${config.today}.csv`, auditReportCsv(result))}>Export audit report</button>
-        <span className="toolbar-gap" />
-        <button className="btn ghost" disabled={empty || !!tamper} onClick={simulateTamper}>Test tamper seal</button>
-        <button className="btn ghost" disabled={empty} onClick={reset}>Clear all</button>
+        <Hero result={result} config={config} started={introDone} actions={heroActions} onSelect={setSelected} />
+
+        <section className="board" id="radar">
+          <Radar rows={result.rows} categories={config.categories} onSelect={setSelected} fresh={freshIds} />
+          <CategoryBudgets categories={result.categories} />
+          <AlertFeed rows={result.rows} onSelect={setSelected} fresh={freshIds} empty={empty} onLoad={loadTrap} />
+        </section>
+
+        <section className="work" id="workspace">
+          <ClaimForm config={config} claims={claims} onSubmit={submitClaim} />
+          <div className="panel glass tabs-panel">
+            <div className="tabs-bar">
+              <nav className="tabs" role="tablist">
+                {[
+                  ['claims', 'All claims', claims.length],
+                  ['vault', 'Disputed / Review vault', vaultCount],
+                  ['trail', 'Audit trail', null],
+                  ['rules', 'Rules', null],
+                ].map(([id, label, n]) => (
+                  <button key={id} role="tab" aria-selected={tab === id} className={`tab ${tab === id ? 'on' : ''} ${id === 'vault' && vaultCount ? 'alert' : ''}`} onClick={() => setTab(id)}>
+                    {label}{n !== null && <span className="tab-count">{n}</span>}
+                  </button>
+                ))}
+              </nav>
+              <div className="tabs-tools">
+                <a className="btn small ghost" href="samples/claims-template.csv" download>CSV template</a>
+                <button className="btn small ghost" disabled={empty || !!tamper} onClick={simulateTamper}>Test tamper seal</button>
+                <button className="btn small ghost" disabled={empty} onClick={reset}>Clear all</button>
+              </div>
+            </div>
+            {tab === 'claims' && <ClaimsTable rows={result.rows} onSelect={setSelected} fresh={freshIds} />}
+            {tab === 'vault' && <Vault rows={result.rows} onSelect={setSelected} onDecide={decide} onReopen={reopen} />}
+            {tab === 'trail' && <AuditTrail events={events} seal={seal} tamper={tamper} />}
+            {tab === 'rules' && <Rulebook config={config} claims={claims} decisions={decisions} ruleCounts={result.ruleCounts} />}
+          </div>
+        </section>
+
+        <footer className="foot">
+          <span>Zero Leak Budget Audit Radar</span>
+          <span>Built for Samagra 2026, Prompt &amp; Build Round 2. Department of Computer Science, Christ University.</span>
+        </footer>
       </div>
-
-      <Totals totals={result.totals} />
-
-      <section className="board">
-        <Radar rows={result.rows} categories={config.categories} onSelect={setSelected} fresh={freshIds} />
-        <CategoryBudgets categories={result.categories} />
-        <AlertFeed rows={result.rows} onSelect={setSelected} fresh={freshIds} empty={empty} onLoad={loadTrap} />
-      </section>
-
-      <section className="work">
-        <ClaimForm config={config} claims={claims} onSubmit={submitClaim} />
-        <div className="panel tabs-panel">
-          <nav className="tabs" role="tablist">
-            {[
-              ['claims', `All claims (${claims.length})`],
-              ['vault', `Disputed / Review vault (${vaultCount})`],
-              ['trail', 'Audit trail'],
-              ['rules', 'Rules'],
-            ].map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} className={`tab ${tab === id ? 'on' : ''} ${id === 'vault' && vaultCount ? 'alert' : ''}`} onClick={() => setTab(id)}>{label}</button>
-            ))}
-          </nav>
-          {tab === 'claims' && <ClaimsTable rows={result.rows} onSelect={setSelected} fresh={freshIds} />}
-          {tab === 'vault' && <Vault rows={result.rows} onSelect={setSelected} onDecide={decide} onReopen={reopen} />}
-          {tab === 'trail' && <AuditTrail events={events} seal={seal} tamper={tamper} />}
-          {tab === 'rules' && <Rulebook config={config} claims={claims} decisions={decisions} ruleCounts={result.ruleCounts} />}
-        </div>
-      </section>
-
-      <footer className="foot">
-        Built for Samagra 2026, Prompt &amp; Build Round 2. Department of Computer Science, Christ University.
-      </footer>
 
       {selectedRow && <ClaimDetail row={selectedRow} rows={result.rows} onClose={() => setSelected(null)} onDecide={decide} onReopen={reopen} onSelect={setSelected} />}
       {toast && <Toast {...toast} onDone={() => setToast(null)} />}
-    </div>
+    </>
   );
 }
 

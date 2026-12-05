@@ -3,3 +3,6 @@ dist
 .vercel
 .playwright-mcp
 *.log
+
+.vercel
+.env*

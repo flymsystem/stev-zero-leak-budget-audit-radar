@@ -6,7 +6,7 @@ An expense-audit web app for college fest treasuries and student clubs. Every cl
 
 Built for Samagra 2026, Prompt & Build Round 2, Department of Computer Science, Christ University.
 
-**Live app:** https://zero-leak-radar.vercel.app
+**Live app:** https://stev-zero-leak-radar.vercel.app
 
 ## What it catches
 
