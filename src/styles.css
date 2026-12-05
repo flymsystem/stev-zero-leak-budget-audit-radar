@@ -621,3 +621,8 @@ td small { display: block; color: var(--muted); font-size: 12px; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .app > * { opacity: 1; transform: none; }
 }
+
+/* Polish: no stray scrollbars in the tab row, IDs never wrap */
+.tabs { scrollbar-width: none; overflow-y: hidden; }
+.tabs::-webkit-scrollbar { display: none; }
+.claims td.mono { white-space: nowrap; }
