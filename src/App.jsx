@@ -47,7 +47,6 @@ export default function App() {
   const [introDone, setIntroDone] = useState(false);
   const [live, setLive] = useState(null); // { done, total } while the live feed runs
   const liveStop = useRef(false);
-  const [font, setFont] = useState(() => document.documentElement.dataset.font || 'archivo');
   const fileInput = useRef(null);
 
   const result = useMemo(() => auditClaims(claims, config, decisions), [claims, decisions]);
@@ -136,12 +135,6 @@ export default function App() {
       await new Promise((res) => setTimeout(res, r.status === 'disputed' ? 1300 : 650));
     }
     setLive(null);
-  };
-
-  const pickFont = (f) => {
-    setFont(f);
-    document.documentElement.dataset.font = f;
-    localStorage.setItem('zlr-font', f);
   };
 
   const loadTrap = async () => {
@@ -306,14 +299,6 @@ export default function App() {
         <footer className="foot">
           <span>Zero Leak Budget Audit Radar</span>
           <span>Built for Samagra 2026, Prompt &amp; Build Round 2. Department of Computer Science, Christ University.</span>
-          <label className="font-switch">Typeface
-            <select value={font} onChange={(e) => pickFont(e.target.value)}>
-              <option value="archivo">Archivo</option>
-              <option value="geist">Geist</option>
-              <option value="serif">Instrument Serif + Inter Tight</option>
-              <option value="manrope">Manrope</option>
-            </select>
-          </label>
         </footer>
       </div>
 

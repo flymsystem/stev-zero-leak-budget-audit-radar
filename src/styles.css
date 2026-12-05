@@ -656,19 +656,10 @@ td small { display: block; color: var(--muted); font-size: 12px; }
 @media (max-width: 1360px) { .navlinks button { padding: 8px 10px; } }
 @media (max-width: 760px) { .brand-title { display: none; } }
 
-/* ---------- Typeface options ---------- */
+/* ---------- Display type ---------- */
 :root { --display: var(--font); }
 .intro-title, .hero-title, .big-number, .detail-head h3 { font-family: var(--display); }
-:root[data-font='geist'] { --font: 'Geist', system-ui, sans-serif; --mono: 'Geist Mono', ui-monospace, monospace; }
-:root[data-font='manrope'] { --font: 'Manrope', system-ui, sans-serif; }
-:root[data-font='serif'] { --font: 'Inter Tight', system-ui, sans-serif; --display: 'Instrument Serif', Georgia, serif; }
-:root[data-font='serif'] .hero-title { font-weight: 400; font-size: clamp(46px, 4.8vw, 72px); letter-spacing: -0.02em; line-height: 0.98; }
-:root[data-font='serif'] .big-number { font-weight: 400; letter-spacing: -0.02em; font-size: clamp(56px, 6.4vw, 96px); }
-:root[data-font='serif'] .intro-title { font-weight: 400; font-variation-settings: normal; letter-spacing: 0; font-size: clamp(44px, 7.4vw, 118px); }
-:root[data-font='serif'] .detail-head h3 { font-weight: 400; font-size: 30px; }
-:root:not([data-font]) .hero-title, :root[data-font='archivo'] .hero-title { font-variation-settings: 'wdth' 100; }
-.font-switch { display: inline-flex; align-items: center; gap: 8px; }
-.font-switch select { height: 30px; border-radius: 8px; border: 1px solid var(--line); background: #fff; padding: 0 8px; font-size: 12.5px; }
+.hero-title { font-variation-settings: 'wdth' 100; }
 
 /* ---------- Live feed ---------- */
 .btn.live { position: relative; }
