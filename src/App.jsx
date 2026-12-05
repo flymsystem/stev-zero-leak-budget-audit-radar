@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { auditClaims } from './engine/audit.js';
+import { auditClaims, auditOrder } from './engine/audit.js';
 import { sealLedger, findBreak } from './engine/seal.js';
 import { hashImage } from './engine/imagehash.js';
 import { parseClaimsCsv, auditReportCsv } from './engine/csv.js';
@@ -45,6 +45,9 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [freshIds, setFreshIds] = useState([]);
   const [introDone, setIntroDone] = useState(false);
+  const [live, setLive] = useState(null); // { done, total } while the live feed runs
+  const liveStop = useRef(false);
+  const [font, setFont] = useState(() => document.documentElement.dataset.font || 'archivo');
   const fileInput = useRef(null);
 
   const result = useMemo(() => auditClaims(claims, config, decisions), [claims, decisions]);
@@ -109,9 +112,40 @@ export default function App() {
     showVerdict(newClaims.map((c) => c.id), nextResult);
   };
 
+  const sampleWithShots = () => Promise.all(trapDataset().map(async (c) => (c.screenshot ? { ...c, shotHash: await hashImage(c.screenshot), thumb: c.screenshot } : c)));
+
+  // Live feed: the sample claims arrive one at a time, in filing order, the way
+  // they would trickle in from committee WhatsApp groups. Each is audited on arrival.
+  const playLive = async () => {
+    if (live) { liveStop.current = true; return; }
+    const queue = (await sampleWithShots()).sort(auditOrder);
+    liveStop.current = false;
+    setDecisions({}); setTamper(null); setClaims([]);
+    log('info', `Live feed started: ${queue.length} claims arriving for ${config.festName}.`);
+    let acc = [];
+    for (let i = 0; i < queue.length && !liveStop.current; i++) {
+      acc = [...acc, queue[i]];
+      setClaims(acc);
+      setLive({ done: i + 1, total: queue.length });
+      const r = auditClaims(acc, config, {}).rows.find((x) => x.tx.id === queue[i].id);
+      setFreshIds([queue[i].id]);
+      log(r.status === 'disputed' ? 'flag' : 'ok', `${r.tx.id} arrived: ${r.status === 'disputed' ? `held, ${r.flags.map((f) => f.label.toLowerCase()).join(', ')}` : `approved ${formatINR(r.tx.amount)} for ${r.tx.category}`}`);
+      setToast(r.status === 'disputed'
+        ? { tone: 'bad', title: `${r.tx.id} held: ${r.flags[0].label}`, body: r.flags[0].reason }
+        : { tone: 'good', title: `${r.tx.id} approved`, body: `${formatINR(r.tx.amount)} to ${r.tx.vendor}, ${r.tx.category}.` });
+      await new Promise((res) => setTimeout(res, r.status === 'disputed' ? 1300 : 650));
+    }
+    setLive(null);
+  };
+
+  const pickFont = (f) => {
+    setFont(f);
+    document.documentElement.dataset.font = f;
+    localStorage.setItem('zlr-font', f);
+  };
+
   const loadTrap = async () => {
-    const base = trapDataset();
-    const withShots = await Promise.all(base.map(async (c) => (c.screenshot ? { ...c, shotHash: await hashImage(c.screenshot), thumb: c.screenshot } : c)));
+    const withShots = await sampleWithShots();
     setClaims([]);
     setDecisions({});
     setTamper(null);
@@ -197,6 +231,7 @@ export default function App() {
   };
 
   const reset = () => {
+    liveStop.current = true;
     clearState();
     setClaims([]); setDecisions({}); setEvents([]); setSeal(null); setTamper(null); setFreshIds([]);
   };
@@ -216,7 +251,8 @@ export default function App() {
 
   const heroActions = (
     <>
-      <button className="btn dark" onClick={loadTrap}>Load sample log</button>
+      <button className={`btn live ${live ? 'on' : ''}`} onClick={playLive}><span className="live-dot" />{live ? `Stop live feed (${live.done}/${live.total})` : 'Play live feed'}</button>
+      <button className="btn dark" disabled={!!live} onClick={loadTrap}>Load sample log</button>
       <button className="btn" onClick={() => fileInput.current.click()}>Import CSV</button>
       <input ref={fileInput} type="file" accept=".csv,text/csv" hidden onChange={(e) => { if (e.target.files[0]) importCsv(e.target.files[0]); e.target.value = ''; }} />
       <button className="btn" disabled={empty} onClick={() => download(`audit-report-${config.today}.csv`, auditReportCsv(result))}>Export report</button>
@@ -270,6 +306,14 @@ export default function App() {
         <footer className="foot">
           <span>Zero Leak Budget Audit Radar</span>
           <span>Built for Samagra 2026, Prompt &amp; Build Round 2. Department of Computer Science, Christ University.</span>
+          <label className="font-switch">Typeface
+            <select value={font} onChange={(e) => pickFont(e.target.value)}>
+              <option value="archivo">Archivo</option>
+              <option value="geist">Geist</option>
+              <option value="serif">Instrument Serif + Inter Tight</option>
+              <option value="manrope">Manrope</option>
+            </select>
+          </label>
         </footer>
       </div>
 

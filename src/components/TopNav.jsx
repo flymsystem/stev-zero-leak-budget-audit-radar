@@ -13,6 +13,7 @@ export default function TopNav({ sealHead, tamper, vaultCount, onNavigate }) {
       <div className="brand">
         <img src="logos/samagra.png" alt="Samagra" className="logo samagra" />
         <img src="logos/christ.png" alt="Christ University" className="logo christ" />
+        <span className="brand-title">Zero Leak Budget Audit Radar</span>
       </div>
       <ul className="navlinks">
         {LINKS.map(([id, label]) => (
