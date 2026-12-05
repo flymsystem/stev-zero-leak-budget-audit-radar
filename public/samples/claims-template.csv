@@ -1,0 +1,4 @@
+id,ref,claimant,group,vendor,gstin,category,amount,txnDate,receiptDate,claimedAt,note
+,412904410921,Nikhil Joseph,Samagra Core,Trophy Point,29ADPPT6618H1ZT,Prizes,1250.00,2026-12-04,2026-12-04,2026-12-04T18:30,Certificates
+,412907650013,Pooja Reddy,Food Committee,Annapoorna Caterers,29AAJFA5512D1ZQ,Food & Hospitality,12400.50,2026-11-07,2026-11-07,2026-12-04T19:00,Same UPI reference as an earlier claim
+,412904512277,Aditya Rao,Decor Team,Fresh Bloom Decor,29ABCPF2207K1ZW,Decor,"2,750",2026-12-04,2026-11-29,2026-12-04T19:20,Bill date does not match payment

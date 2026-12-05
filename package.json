@@ -1,0 +1,22 @@
+{
+  "name": "zero-leak-budget-audit-radar",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Deterministic expense-audit radar for college fest treasuries: catches duplicate UPI refs, tampered dates, split-bill double claims, fake vendors and budget breaches.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.0.0",
+    "vite": "^7.0.0",
+    "vitest": "^3.2.0"
+  }
+}
